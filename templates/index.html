@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viral Clips — Free AI Clip Maker</title>
+<style>
+  :root { --bg:#0b0f14; --card:#151c26; --line:#26303d; --txt:#e8eef4; --mut:#8fa1b3;
+          --acc:#f5c518; --teal:#14b8a6; --red:#ef4444; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt);
+         font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:980px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:30px; margin:0 0 4px; }
+  h1 span { color:var(--acc); }
+  .sub { color:var(--mut); margin:0 0 22px; font-size:15px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px;
+          padding:20px; margin-bottom:18px; }
+  label { display:block; font-size:13px; color:var(--mut); margin-bottom:6px; }
+  input[type=text] { width:100%; padding:13px 14px; border-radius:10px;
+    border:1px solid var(--line); background:#0d131b; color:var(--txt); font-size:15px; }
+  input[type=text]:focus { outline:2px solid var(--acc); border-color:var(--acc); }
+  .row { display:flex; gap:16px; flex-wrap:wrap; margin-top:16px; align-items:end; }
+  .field { flex:1; min-width:160px; }
+  select, input[type=file] { width:100%; padding:11px; border-radius:10px;
+    border:1px solid var(--line); background:#0d131b; color:var(--txt); font-size:14px; }
+  .or { text-align:center; color:var(--mut); font-size:13px; margin:14px 0 4px; }
+  button.go { width:100%; margin-top:18px; padding:14px; font-size:17px; font-weight:700;
+    background:var(--acc); color:#111; border:0; border-radius:12px; cursor:pointer; }
+  button.go:disabled { opacity:.55; cursor:wait; }
+  .hint { font-size:13px; color:var(--mut); margin-top:10px; line-height:1.5; }
+  .hint b { color:var(--txt); }
+  #progress { display:none; }
+  .bar { height:10px; background:#0d131b; border-radius:6px; overflow:hidden; }
+  .bar > div { height:100%; width:0%; background:linear-gradient(90deg,var(--teal),var(--acc));
+               transition:width .4s; }
+  #log { background:#0a0e13; border:1px solid var(--line); border-radius:10px;
+         padding:12px 14px; margin-top:12px; max-height:220px; overflow:auto;
+         font-family:ui-monospace,Menlo,monospace; font-size:12.5px; line-height:1.6;
+         white-space:pre-wrap; color:#b9c8d6; }
+  #error { display:none; color:#fca5a5; background:#2a1215; border:1px solid #7f1d1d;
+           border-radius:10px; padding:12px 14px; margin-top:12px; font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+  .clip { background:var(--card); border:1px solid var(--line); border-radius:14px;
+          overflow:hidden; }
+  .clip video { width:100%; aspect-ratio:9/16; max-height:420px; object-fit:contain;
+                background:#000; display:block; }
+  .clip .body { padding:14px; }
+  .score { display:inline-block; background:var(--acc); color:#111; font-weight:800;
+           border-radius:20px; padding:3px 10px; font-size:13px; }
+  .score small { font-weight:600; opacity:.7; }
+  .clip h3 { margin:10px 0 4px; font-size:16px; line-height:1.35; }
+  .meta { color:var(--mut); font-size:13px; margin:0 0 12px; }
+  .dl { display:block; text-align:center; background:var(--teal); color:#04211d;
+        font-weight:700; text-decoration:none; padding:11px; border-radius:10px; }
+  .note { font-size:12px; color:var(--mut); margin-top:14px; line-height:1.5; }
+  footer { color:var(--mut); font-size:12.5px; text-align:center; margin-top:30px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✂️ Viral <span>Clips</span></h1>
+  <p class="sub">Paste a YouTube link — get vertical 9:16 clips with captions, free, on your own machine. No accounts, no keys, no watermark.</p>
+
+  <div class="card">
+    <form id="form">
+      <label for="url">YouTube URL</label>
+      <input type="text" id="url" name="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
+      <div class="or">— or upload a video file —</div>
+      <input type="file" id="file" name="file" accept="video/*">
+      <div class="row">
+        <div class="field">
+          <label for="clip_length">Clip length</label>
+          <select id="clip_length" name="clip_length">
+            <option value="30">30 seconds</option>
+            <option value="45" selected>45 seconds</option>
+            <option value="60">60 seconds</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="num_clips">Number of clips</label>
+          <select id="num_clips" name="num_clips">
+            <option value="3" selected>3 clips</option>
+            <option value="5">5 clips</option>
+          </select>
+        </div>
+      </div>
+      <button class="go" id="go" type="submit">🎬 Find viral clips</button>
+    </form>
+    <p class="hint"><b>Honest timing:</b> this runs on free CPU — transcription + encoding take roughly
+    1–2× the video length. A 5-minute video ≈ 5–10 minutes. Keep the tab open; progress shows below.</p>
+  </div>
+
+  <div class="card" id="progress">
+    <div class="bar"><div id="barfill"></div></div>
+    <div id="log"></div>
+    <div id="error"></div>
+  </div>
+
+  <div id="results"></div>
+  <p class="note" id="score-note" style="display:none">⚠️ Virality scores are a <b>heuristic indicator</b> only —
+  hook words, numbers, emotion and speech density. They predict nothing and guarantee no views.</p>
+
+  <footer>Free &amp; local — yt-dlp · faster-whisper · OpenCV · ffmpeg · Flask.<br>
+  Videos ≤ 30 min. Nothing is uploaded anywhere; files stay on this machine.</footer>
+</div>
+
+<script>
+const form = document.getElementById('form');
+const go = document.getElementById('go');
+const prog = document.getElementById('progress');
+const bar = document.getElementById('barfill');
+const logEl = document.getElementById('log');
+const errEl = document.getElementById('error');
+const results = document.getElementById('results');
+const note = document.getElementById('score-note');
+let timer = null;
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = document.getElementById('url').value.trim();
+  const file = document.getElementById('file').files[0];
+  if (!url && !file) { alert('Paste a YouTube URL or choose a video file.'); return; }
+  go.disabled = true; go.textContent = 'Working…';
+  prog.style.display = 'block'; results.innerHTML = ''; note.style.display = 'none';
+  errEl.style.display = 'none'; logEl.textContent = ''; bar.style.width = '0%';
+  const fd = new FormData(form);
+  const r = await fetch('/api/jobs', { method: 'POST', body: fd });
+  const data = await r.json();
+  if (!r.ok) { showError(data.error || 'Could not start the job.'); resetBtn(); return; }
+  poll(data.job_id);
+});
+
+function resetBtn() { go.disabled = false; go.textContent = '🎬 Find viral clips'; }
+
+function showError(msg) {
+  errEl.style.display = 'block';
+  errEl.textContent = '❌ ' + msg;
+}
+
+function fmt(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+
+async function poll(jobId) {
+  clearInterval(timer);
+  timer = setInterval(async () => {
+    const r = await fetch('/api/jobs/' + jobId);
+    const j = await r.json();
+    bar.style.width = (j.progress || 0) + '%';
+    logEl.textContent = (j.log || []).join('\n');
+    logEl.scrollTop = logEl.scrollHeight;
+    if (j.status === 'done') {
+      clearInterval(timer); resetBtn();
+      render(j);
+    } else if (j.status === 'error') {
+      clearInterval(timer); resetBtn();
+      showError(j.error || 'Job failed.');
+    }
+  }, 2000);
+}
+
+function render(j) {
+  note.style.display = 'block';
+  let html = '<h2 style="margin:4px 0 14px">🎥 ' + (j.clips.length) + ' clips ready' +
+             (j.title ? ' — ' + escapeHtml(j.title) : '') + '</h2><div class="grid">';
+  for (const c of j.clips) {
+    const src = '/clips/' + currentJob + '/' + c.file;
+    html += '<div class="clip">' +
+      '<video controls preload="metadata" src="' + src + '"></video>' +
+      '<div class="body"><span class="score">🔥 ' + c.score + ' <small>/ 100 virality*</small></span>' +
+      '<h3>' + escapeHtml(c.title) + '</h3>' +
+      '<p class="meta">' + fmt(c.start) + ' – ' + fmt(c.end) + ' · ' + c.duration + 's · ' +
+      c.width + '×' + c.height + (c.has_audio ? ' · 🔊 audio' : ' · no audio') + '</p>' +
+      '<a class="dl" href="' + src + '" download>⬇ Download MP4</a>' +
+      '</div></div>';
+  }
+  html += '</div>';
+  results.innerHTML = html;
+}
+
+let currentJob = '';
+const _poll = poll;
+poll = function(jobId) { currentJob = jobId; _poll(jobId); };
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+</script>
+</body>
+</html>
