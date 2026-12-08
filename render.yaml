@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: viral-clips
+    env: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: WHISPER_MODEL
+        value: tiny
+      - key: PYTHONUNBUFFERED
+        value: "1"

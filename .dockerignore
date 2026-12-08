@@ -1,0 +1,6 @@
+venv/
+models/
+downloads/
+clips/
+__pycache__/
+*.pyc
